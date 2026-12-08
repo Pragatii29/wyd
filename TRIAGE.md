@@ -80,6 +80,32 @@ questions, which were all "question"). Run 2: 8 of 9 in 8.2 s, 1,551 tokens.
 | | Right (of 5) | Same twice? | Time | Tokens or cost |
 | --- | --- | --- | --- | --- |
 | **A · Workflow** | 4 (run 1), 5 (run 2) | No: "eggless cakes" flipped order → question | ~9 s for 9 rows | ~1.7k tokens (free tier) |
+| **B · Agent** | 5 (both runs) | Yes: identical labels both runs | ~16–18 s for 9 rows | ~$0.30–0.35 a run (~125k cached input + ~1k output tokens) |
 | **B · Agent** | _ | _ | _ | _ |
 
-**Which one would you ship for this job, and what number decided it?** _
+### Agent results (Claude Code, `claude -p "Triage every untagged message"` from `agents/triage`)
+
+| | Run 1 | Run 2 |
+| --- | --- | --- |
+| Right (of 5) | 5 | 5 |
+| Time | 17.9 s, 3 turns | 15.8 s, 3 turns |
+| Cost | $0.353 | $0.299 |
+
+Both runs: eggless cakes → question, late delivery → complaint + urgent, ₹50,000 → spam,
+50 cupcakes → order, baker → job. The 4 earlier real questions → question. Only the late delivery
+was listed as urgent, and there were no permission denials.
+
+**Tools it used (run 2):** only **Bash**, running the inbox tool:
+1. `node inbox.mjs list`, to read the untagged messages;
+2. one chained command with `node inbox.mjs set <id> <category> <urgent>` for each of the 9 rows,
+   then `node inbox.mjs list` again to check nothing was left untagged.
+
+It used no delete, no email and no other tools. In run 1 it also flagged the eggless-cakes message
+as a judgement call between "question" and "order", the same message the workflow flipped on.
+
+**Which one would you ship for this job, and what number decided it?**
+For this job, the **workflow**. Cost decided it: about 1.7k tokens on Gemini's free tier against
+about $0.30 for each agent run, for a fixed task we can describe step by step. Its one weakness was
+consistency (the eggless message flipped), which a sharper label definition in the prompt fixes.
+The agent was more accurate and steadier (5/5 twice, and it explained its one judgement call). It
+fits when the job is open-ended, but it's slower and costs more on every run.
