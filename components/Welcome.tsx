@@ -118,9 +118,16 @@ export function Welcome() {
             </Link>
             .
           </p>
-          <Link href="/contact" className={`${meta} text-center text-on-brand/70 underline`}>
-            Questions? Contact us
-          </Link>
+          <p className={`${meta} text-center text-on-brand/70`}>
+            Questions?{" "}
+            <Link href="/help" className="underline">
+              Ask our assistant
+            </Link>{" "}
+            or{" "}
+            <Link href="/contact" className="underline">
+              contact us
+            </Link>
+          </p>
         </div>
       )}
     </main>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, KeyRound, PartyPopper, Pencil, Shield } from "lucide-react";
+import { ArrowRight, KeyRound, MessageCircleQuestion, PartyPopper, Pencil, Shield } from "lucide-react";
 import { requireApproved } from "@/lib/profile";
 import { ProfileCard } from "@/components/ProfileCard";
 import { PushToggle } from "@/components/PushToggle";
@@ -58,6 +58,9 @@ export default async function MyProfilePage({ searchParams }: { searchParams: Pr
         </div>
         <Link href="/privacy" className={`${btn.ghost} justify-start px-0`}>
           <Shield size={16} /> Privacy notice
+        </Link>
+        <Link href="/help" className={`${btn.ghost} justify-start px-0`}>
+          <MessageCircleQuestion size={16} /> Help assistant
         </Link>
         <Link href="/admin" className={`${btn.ghost} justify-start px-0`}>
           <KeyRound size={16} /> Admin

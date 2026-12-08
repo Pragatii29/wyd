@@ -21,6 +21,11 @@ export default function ContactPage() {
       <p className="mx-auto mt-2 max-w-xs text-center text-body text-ink-2">
         Send us a message and we&apos;ll reply by email. You&apos;ll get a confirmation straight away.
       </p>
+      <p className="mt-2 text-center text-label">
+        <Link href="/help" className="text-coral-text underline">
+          Or get an instant answer from our assistant
+        </Link>
+      </p>
       <ContactForm />
     </main>
   );
