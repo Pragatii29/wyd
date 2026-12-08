@@ -57,6 +57,8 @@ export type Database = {
       }
       contact_messages: {
         Row: {
+          category: string | null
+          urgent: boolean | null
           created_at: string
           email: string
           id: string
@@ -64,6 +66,8 @@ export type Database = {
           name: string
         }
         Insert: {
+          category?: string | null
+          urgent?: boolean | null
           created_at?: string
           email: string
           id?: string
@@ -71,6 +75,8 @@ export type Database = {
           name: string
         }
         Update: {
+          category?: string | null
+          urgent?: boolean | null
           created_at?: string
           email?: string
           id?: string
@@ -230,6 +236,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      triage_list: {
+        Args: { p_secret: string; p_only_untagged?: boolean }
+        Returns: { id: string; message: string; category: string | null; urgent: boolean | null; created_at: string }[]
+      }
+      triage_set: {
+        Args: { p_secret: string; p_id: string; p_category: string; p_urgent: boolean }
+        Returns: undefined
+      }
       create_wyd: {
         Args: {
           p_secret: string
