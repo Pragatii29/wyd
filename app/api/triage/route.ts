@@ -44,5 +44,22 @@ export async function POST(req: NextRequest) {
   }
   const summary = { labelled: results.filter((r) => !("error" in r)).length, total: results.length, ms: Date.now() - started, tokens };
   console.log("[triage]", JSON.stringify(summary));
+
+  // Keep a record of the run for the scorecard (Supabase → triage_runs).
+  const { error: logError } = await db.rpc("triage_log_run", {
+    p_secret: secret,
+    p_method: "workflow",
+    p_duration_ms: summary.ms,
+    p_tokens: tokens,
+    p_cost_usd: null,
+    p_labelled: summary.labelled,
+    p_total: summary.total,
+    p_model: process.env.GEMINI_MODEL ?? null,
+    p_tools: [],
+    p_labels: results.map((r) => ("error" in r ? { message: r.message, error: r.error } : { message: r.message, category: r.category, urgent: r.urgent, changed: r.changed })),
+    p_notes: onlyUntagged ? "scope=untagged" : "relabelled every row",
+    p_started_at: new Date(started).toISOString(),
+  });
+  if (logError) console.warn("[triage] could not log run:", logError.message);
   return NextResponse.json({ ...summary, results });
 }

@@ -75,6 +75,20 @@ S=$(grep '^WYD_SERVER_SECRET=' .env.local | cut -d= -f2-); curl -s -X POST local
 Run 1: 9 of 9 rows labelled in 9.5 s, 1,739 tokens (all 9 rows, including the 4 earlier real
 questions, which were all "question"). Run 2: 8 of 9 in 8.2 s, 1,551 tokens.
 
+## Run log: Supabase → `triage_runs`
+
+Every run is saved as one row: `method` (workflow or agent), `started_at`, `duration_ms`,
+`tokens`, `cost_usd` (agent only; Gemini's free tier costs nothing), `labelled` / `total`,
+`model`, `tools` (the agent's tool calls), `labels` (what it set for each message) and `notes`.
+
+- **Workflow:** `/api/triage` logs itself after every run.
+- **Agent:** start it with the launcher, `cd agents/triage && node run.mjs`. It runs the same
+  `claude -p "Triage every untagged message"`, shows each tool call live, then logs the run. A plain
+  `claude -p` still works but isn't logged.
+- RLS is on with no policies, so nobody can read or write runs through the public API. Rows are
+  written through the server-secret function `triage_log_run`.
+- The 4 runs above were backfilled from their saved outputs (`notes` says "backfilled").
+
 ## Step 4 · Scorecard
 
 | | Right (of 5) | Same twice? | Time | Tokens or cost |

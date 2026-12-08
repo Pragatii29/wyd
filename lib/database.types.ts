@@ -85,6 +85,51 @@ export type Database = {
         }
         Relationships: []
       }
+      triage_runs: {
+        Row: {
+          cost_usd: number | null
+          duration_ms: number | null
+          id: string
+          labelled: number
+          labels: Json
+          method: string
+          model: string | null
+          notes: string | null
+          started_at: string
+          tokens: number | null
+          tools: string[]
+          total: number
+        }
+        Insert: {
+          cost_usd?: number | null
+          duration_ms?: number | null
+          id?: string
+          labelled?: number
+          labels?: Json
+          method: string
+          model?: string | null
+          notes?: string | null
+          started_at?: string
+          tokens?: number | null
+          tools?: string[]
+          total?: number
+        }
+        Update: {
+          cost_usd?: number | null
+          duration_ms?: number | null
+          id?: string
+          labelled?: number
+          labels?: Json
+          method?: string
+          model?: string | null
+          notes?: string | null
+          started_at?: string
+          tokens?: number | null
+          tools?: string[]
+          total?: number
+        }
+        Relationships: []
+      }
       notifications: {
         Row: { body: string; read: boolean; sent_at: string; thread_id: string; title: string; user_id: string }
         Insert: { body: string; read?: boolean; sent_at?: string; thread_id: string; title: string; user_id: string }
@@ -239,6 +284,23 @@ export type Database = {
       triage_list: {
         Args: { p_secret: string; p_only_untagged?: boolean }
         Returns: { id: string; message: string; category: string | null; urgent: boolean | null; created_at: string }[]
+      }
+      triage_log_run: {
+        Args: {
+          p_secret: string
+          p_method: string
+          p_duration_ms: number
+          p_tokens: number | null
+          p_cost_usd: number | null
+          p_labelled: number
+          p_total: number
+          p_model: string | null
+          p_tools: string[]
+          p_labels: Json
+          p_notes?: string | null
+          p_started_at?: string
+        }
+        Returns: string
       }
       triage_set: {
         Args: { p_secret: string; p_id: string; p_category: string; p_urgent: boolean }
