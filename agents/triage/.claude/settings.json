@@ -1,6 +1,5 @@
 {
-  "enableAllProjectMcpServers": true,
   "permissions": {
-    "allow": ["mcp__supabase__list_tables", "mcp__supabase__execute_sql"]
+    "allow": ["Bash(node inbox.mjs list)", "Bash(node inbox.mjs list:*)", "Bash(node inbox.mjs set:*)"]
   }
 }
