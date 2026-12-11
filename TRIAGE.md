@@ -1,5 +1,27 @@
 # Triage: workflow vs agent (Session 3 · "Your first agent")
 
+> **Update, 11 Dec: categories are now built for WYD? itself.** The class exercise below used a
+> bakery's labels (`question`, `complaint`, `order`, `spam`, `job`), which don't fit an app where
+> members contact the WYD? team. Both the agent (`agents/triage/CLAUDE.md`) and the workflow
+> (`lib/triage.ts`) now know what WYD? is and use these labels instead:
+>
+> | category | meaning | urgent? |
+> |---|---|---|
+> | `how_to` | how WYD? works or how to use a feature ("how do I send my WYD only to women?") | never |
+> | `account` | their own account: pending verification, photo, sign-in, delete | only if locked out and upset |
+> | `safety` | a problem with another member: rude texts, harassment, fake profile, unsafe meetup | **always** |
+> | `bug` | something in the app is broken | only if they can't use WYD? at all |
+> | `feedback` | ideas, suggestions, praise | never |
+> | `spam` | ads, scams, links, **price / cost questions**, orders, job pitches, anything not about WYD? | never |
+>
+> **New messages are labelled automatically** the moment they're sent (`app/actions/contact.ts`,
+> Gemini with a keyword fallback), so the inbox never has empty rows. The agent and the
+> `/api/triage` workflow are still there for re-labelling and for the class comparison.
+>
+> Relabel check on all 9 messages: agent 9/9 (16.0 s, $0.39) and workflow 9/9 (24.6 s, 4.3k
+> tokens), identical labels. 5 × how_to, 3 × spam (cakes, ₹50,000, "how much does wyd cost?"),
+> 1 × safety + urgent ("they are sending me rude texts").
+
 Label every `contact_messages` row with a **category** (`question`, `complaint`, `order`, `spam`,
 `job`) and **urgent** (yes/no) in two ways, then compare them on the scorecard.
 

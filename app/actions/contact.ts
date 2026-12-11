@@ -1,7 +1,11 @@
 "use server";
 
+import { after } from "next/server";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { labelWithFallback } from "@/lib/triage";
 import { emailReady, sendMail } from "@/lib/email";
 
 const schema = z.object({
@@ -29,8 +33,15 @@ export async function submitContact(input: { name: string; email: string; messag
   const { name, email, message } = parsed.data;
 
   const supabase = await createClient();
-  const { error } = await supabase.from("contact_messages").insert({ name, email, message });
+  // The id is made here because the public can insert but not read back (RLS), and the label
+  // step below needs it.
+  const id = crypto.randomUUID();
+  const { error } = await supabase.from("contact_messages").insert({ id, name, email, message });
   if (error) return { ok: false, errors: { form: "We couldn't send your message. Please try again." } };
+
+  // Label it (category + urgent) right after the response is sent, so the inbox is never left
+  // with untagged rows and the person doesn't wait for the AI.
+  after(() => autoLabel(id, message));
 
   if (!emailReady()) return { ok: true, emailed: false };
   const owner = process.env.CONTACT_OWNER_EMAIL?.trim() || process.env.GMAIL_USER!.trim();
@@ -55,4 +66,31 @@ export async function submitContact(input: { name: string; email: string; messag
       : `failed: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`;
   console.log(`contact emails · owner alert ${outcome(alert)} · auto-reply ${outcome(reply)}`);
   return { ok: true, emailed: reply.status === "fulfilled" };
+}
+
+async function autoLabel(id: string, message: string) {
+  const secret = process.env.WYD_SERVER_SECRET;
+  if (!secret) return console.warn("[triage] WYD_SERVER_SECRET is not set; message left untagged");
+  const started = Date.now();
+  const { label, tokens, path } = await labelWithFallback(message);
+  const db = createPlainClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { error } = await db.rpc("triage_set", { p_secret: secret, p_id: id, p_category: label.category, p_urgent: label.urgent });
+  if (error) return console.warn("[triage] could not save label:", error.message);
+  console.log(`[triage] new message → ${label.category}${label.urgent ? " (urgent)" : ""} via ${path}`);
+  await db.rpc("triage_log_run", {
+    p_secret: secret,
+    p_method: "workflow",
+    p_duration_ms: Date.now() - started,
+    p_tokens: tokens,
+    p_cost_usd: null,
+    p_labelled: 1,
+    p_total: 1,
+    p_model: path === "ai" ? (process.env.GEMINI_MODEL ?? null) : "keyword rules",
+    p_tools: [],
+    p_labels: [{ message, ...label }],
+    p_notes: `auto-labelled on submit (${path})`,
+    p_started_at: new Date(started).toISOString(),
+  });
 }

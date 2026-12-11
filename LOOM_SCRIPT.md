@@ -1,5 +1,9 @@
 # Loom script: WYD? contact-triage agent (aim for 6:30, hard limit 7:00)
 
+> **Out of date (11 Dec):** this version uses the old bakery labels. Use **LOOM_EASY_GUIDE.md**,
+> which has the WYD? labels (how_to, account, safety, bug, feedback, spam), auto-labelling on
+> submit and the agent's `--review` mode.
+
 **The agent:** a Claude Code agent that reads every new message sent through the WYD? contact form,
 labels it (`question`, `complaint`, `order`, `spam`, `job`, plus urgent yes/no) in Supabase, and
 lists what needs a fast reply. Speak in the first person. Lines in *italics* are what you say;

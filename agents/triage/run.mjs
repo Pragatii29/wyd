@@ -1,5 +1,7 @@
 // Runs the triage agent hands-off and records the run in Supabase (triage_runs).
 //   node run.mjs                       → claude -p "Triage every untagged message"
+//   node run.mjs --review              → re-checks every label and fixes wrong ones (new messages are
+//                                        already auto-labelled on submit, so use this for demos)
 //   node run.mjs "your own instruction"
 // Shows each tool call live, then logs time, cost, tokens, tools used and the labels it set.
 import { spawn } from "node:child_process";
@@ -14,7 +16,10 @@ const secret = process.env.WYD_SERVER_SECRET;
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
   auth: { persistSession: false },
 });
-const prompt = process.argv[2] || "Triage every untagged message";
+const review = process.argv.includes("--review");
+const prompt =
+  process.argv.slice(2).find((a) => !a.startsWith("--")) ||
+  (review ? "Review the label on every message and fix any that break your rules" : "Triage every untagged message");
 
 const list = async (all) => {
   const { data, error } = await db.rpc("triage_list", { p_secret: secret, p_only_untagged: !all });
@@ -22,8 +27,8 @@ const list = async (all) => {
   return data;
 };
 
-const before = await list(false);
-console.log(`▶ ${before.length} untagged message(s). Running: claude -p "${prompt}"\n`);
+const before = await list(review);
+console.log(`▶ ${before.length} ${review ? "" : "untagged "}message(s). Running: claude -p "${prompt}"\n`);
 
 const startedAt = new Date();
 // The Claude Code CLI: CLAUDE_BIN if set, else the default install path, else whatever is on PATH.
@@ -65,10 +70,15 @@ if (!result) throw new Error("The agent didn't finish (no result). Is `claude` l
 
 console.log(`\n${result.result}\n`);
 
-// What did it set? Labels for the rows that were untagged when it started.
-const ids = new Set(before.map((r) => r.id));
-const after = (await list(true)).filter((r) => ids.has(r.id));
-const labels = after.map((r) => ({ message: r.message, category: r.category, urgent: r.urgent }));
+// What did it set? Labels for the rows it was given, and which ones it changed.
+const was = new Map(before.map((r) => [r.id, r]));
+const after = (await list(true)).filter((r) => was.has(r.id));
+const labels = after.map((r) => {
+  const old = was.get(r.id);
+  const changed = old.category !== null && (old.category !== r.category || old.urgent !== r.urgent);
+  return { message: r.message, category: r.category, urgent: r.urgent, ...(changed && { was: { category: old.category, urgent: old.urgent } }) };
+});
+const changedCount = labels.filter((l) => l.was).length;
 const u = result.usage ?? {};
 const tokens = (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
 
@@ -83,7 +93,7 @@ const { error } = await db.rpc("triage_log_run", {
   p_model: result.modelUsage ? Object.keys(result.modelUsage).join(", ") : null,
   p_tools: tools,
   p_labels: labels,
-  p_notes: `${result.num_turns} turns${result.is_error ? " · ended with an error" : ""}`,
+  p_notes: `${review ? `review · ${changedCount} changed · ` : ""}${result.num_turns} turns${result.is_error ? " · ended with an error" : ""}`,
   p_started_at: startedAt.toISOString(),
 });
 console.log(error ? `⚠ Couldn't log the run: ${error.message}` : `✓ Logged in Supabase → triage_runs (${(result.duration_ms / 1000).toFixed(1)} s, $${result.total_cost_usd.toFixed(3)}, ${tools.length} tool call(s))`);

@@ -10,7 +10,7 @@ const secret = process.env.WYD_SERVER_SECRET;
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
   auth: { persistSession: false },
 });
-const CATEGORIES = ["question", "complaint", "order", "spam", "job"];
+const CATEGORIES = ["how_to", "account", "safety", "bug", "feedback", "spam"]; // same as the DB check constraint
 const [cmd, ...args] = process.argv.slice(2);
 
 if (cmd === "list") {

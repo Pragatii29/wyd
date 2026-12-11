@@ -199,10 +199,14 @@ export default async function AdminPage() {
       <h2 className="mt-10 text-h2">Contact messages ({questions?.length ?? 0})</h2>
       {!questions?.length && <p className="mt-2 text-body text-ink-2">No messages yet.</p>}
       <ul className="mt-4 flex flex-col gap-3">
-        {questions?.map((q) => (
+        {[...(questions ?? [])].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent)).map((q) => (
           <li key={q.id} className={`${card} flex flex-col gap-2`}>
             <p className="text-label">
               {q.name} <span className={meta}>· {timeAgo(q.created_at)}</span>
+            </p>
+            <p className={meta}>
+              {q.category ? q.category.replace("_", " ") : "not labelled yet"}
+              {q.urgent && <span className="font-semibold text-danger"> · urgent</span>}
             </p>
             <a href={`mailto:${q.email}`} className={`${btn.ghost} self-start px-0`}>
               {q.email}
